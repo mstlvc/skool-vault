@@ -7,7 +7,7 @@ import { Attachments, Avatar, Empty, Icon, Rich, VideoPlayer } from './ui'
 function PostEmbed({ slug, post, category }: { slug: string; post: Post; category?: string }) {
   const thumb = post.images[0] || post.videos[0]?.thumb
   return (
-    <div className={'post-embed' + (thumb ? ' has-thumb' : '')} onClick={() => go(`g/${slug}/post/${post.id}`)}>
+    <div className={'post-embed' + (thumb ? ' has-thumb' : '')} onClick={() => go(`g/${encodeURIComponent(slug)}/post/${post.id}`)}>
       <div>
         <div className="post-head">
           <Avatar slug={slug} person={post.author} size={36} />
@@ -15,7 +15,7 @@ function PostEmbed({ slug, post, category }: { slug: string; post: Post; categor
             <div className="author">{post.author.name}</div>
             <div className="meta">
               {timeAgo(post.createdAt)}
-              {category && <> · <span className="cat">{category}</span></>}
+              {category && <> Â· <span className="cat">{category}</span></>}
             </div>
           </div>
         </div>
@@ -84,7 +84,7 @@ function CourseGrid({ data, query }: { data: GroupArchive; query: string }) {
         const lessons = lessonsOf(c.items)
         const pct = lessons.length ? (lessons.filter((l) => isDone(l.id)).length * 100) / lessons.length : 0
         return (
-          <button key={c.id} className="card course-card" onClick={() => go(`g/${slug}/classroom/${c.id}`)}>
+          <button key={c.id} className="card course-card" onClick={() => go(`g/${encodeURIComponent(slug)}/classroom/${c.id}`)}>
             <div className="course-cover">
               {c.cover ? <img src={media(slug, c.cover)} alt="" loading="lazy" /> : <div className="cover-fallback">{c.title}</div>}
             </div>
@@ -118,7 +118,7 @@ function CourseView({ data, course, lessonId, query }: { data: GroupArchive; cou
     window.scrollTo({ top: 0 })
   }, [current?.id])
 
-  const open = (l: Lesson) => go(`g/${slug}/classroom/${course.id}/${l.id}`)
+  const open = (l: Lesson) => go(`g/${encodeURIComponent(slug)}/classroom/${course.id}/${l.id}`)
   const match = (l: Lesson) => !q || l.title.toLowerCase().includes(q)
 
   const row = (l: Lesson) =>
@@ -133,7 +133,7 @@ function CourseView({ data, course, lessonId, query }: { data: GroupArchive; cou
   return (
     <div className="course-layout">
       <aside className="card course-nav">
-        <button className="back-link" onClick={() => go(`g/${slug}/classroom`)}>
+        <button className="back-link" onClick={() => go(`g/${encodeURIComponent(slug)}/classroom`)}>
           <Icon name="left" size={16} /> All courses
         </button>
         <h2 className="course-nav-title">{course.title}</h2>
@@ -170,6 +170,17 @@ function CourseView({ data, course, lessonId, query }: { data: GroupArchive; cou
                 storeKey={current.id}
                 onEnded={() => toggle(current.id, true)}
               />
+            )}
+            {!current.video && !String(current.html || '').replace(/<[^>]*>/g, '').trim() && !/<img\b/i.test(current.html || '') && !current.resources.length && !(current.posts || []).length && (
+              <div className="lesson-empty">
+                <b>{current.locked ? 'This lesson was still locked on Skool' : 'Skool sent no content for this lesson'}</b>
+                <span>
+                  {current.locked
+                    ? `It was ${current.locked} when it was saved. `
+                    : 'It may have been locked or still loading when it was saved. '}
+                  Run <b>Download new</b> in Skool Vault to fetch it once it opens.
+                </span>
+              </div>
             )}
             <Rich slug={slug} html={current.html} className="lesson-body" posts={data.community.posts} courses={data.classroom.courses} />
             {(current.posts || []).length > 0 && (

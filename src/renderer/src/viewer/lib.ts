@@ -67,7 +67,19 @@ export function useGroup(slug?: string) {
 
 // ---- hash router
 export function useRoute(): string[] {
-  const read = () => decodeURI(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean)
+  // split first, then decode each part: a community folder name can itself contain "/" (encoded as %2F)
+  const read = () =>
+    location.hash
+      .replace(/^#\/?/, '')
+      .split('/')
+      .filter(Boolean)
+      .map((s) => {
+        try {
+          return decodeURIComponent(s)
+        } catch {
+          return s
+        }
+      })
   const [r, setR] = useState(read)
   useEffect(() => {
     const on = () => {

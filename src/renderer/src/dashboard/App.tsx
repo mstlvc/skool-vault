@@ -62,9 +62,12 @@ export function App() {
       setJobs((j) => ({ ...j, [s.id]: s }))
       if (s.status !== 'running') refreshLibrary()
     })
+    // folders copied into the library while the app is open show up when you come back to it
+    window.addEventListener('focus', refreshLibrary)
     return () => {
       offRemote()
       offJob()
+      window.removeEventListener('focus', refreshLibrary)
     }
   }, [])
   useEffect(() => {
@@ -1004,13 +1007,29 @@ function LibraryPage({
   library, port, remote, setRemote, open
 }: { library: LibraryEntry[]; port: number; remote: RemoteState; setRemote: (r: RemoteState) => void; open: (slug: string) => void }) {
   const [info, setInfo] = useState<{ url: string; lan: string[] } | null>(null)
+  const [scan, setScan] = useState<{ folder: string; problems: { folder: string; reason: string }[] } | null>(null)
+  const lookAgain = () => {
+    vault.libraryProblems().then(setScan)
+    window.dispatchEvent(new Event('focus')) // App re-reads the library on focus
+  }
   useEffect(() => {
     vault.serverInfo().then(setInfo)
-  }, [port])
+    vault.libraryProblems().then(setScan)
+  }, [port, library.length])
   return (
     <Page>
       <h1 className="label-type">Library</h1>
-      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-secondary">
+      {scan && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-secondary">
+          <span className="min-w-0 truncate" title={scan.folder}>
+            Reads communities from <span className="text-base-content">{scan.folder}</span>
+          </span>
+          <button className="link link-hover" onClick={lookAgain}>
+            Look again
+          </button>
+        </div>
+      )}
+      <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-secondary">
         <span>
           Viewer in your browser:{' '}
           <button className="link link-hover" onClick={() => vault.openInBrowser()}>
@@ -1022,8 +1041,31 @@ function LibraryPage({
         </button>
       </div>
 
+      {scan && scan.problems.length > 0 && (
+        <div className="mt-6 border-l-2 border-warning pl-4 text-sm">
+          <div className="font-medium">
+            {scan.problems.length === 1 ? '1 folder is' : `${scan.problems.length} folders are`} in the library but not shown
+          </div>
+          <ul className="mt-1 space-y-0.5 text-secondary">
+            {scan.problems.map((p) => (
+              <li key={p.folder}>
+                <span className="text-base-content">{p.folder}</span>: {p.reason}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-1 text-secondary">
+            Each community needs its own folder right inside the library (or one level deeper), holding the group.json,
+            classroom.json and community.json the app saved.
+          </div>
+        </div>
+      )}
+
       {!library.length ? (
-        <p className="mt-10 text-secondary">Nothing saved yet. Pick a community on the left and download it.</p>
+        <p className="mt-10 max-w-xl text-secondary">
+          Nothing here yet. Download a community from the list on the left, or copy a community folder someone shared into{' '}
+          {scan ? <span className="text-base-content">{scan.folder}</span> : 'the library folder'} and press Look again. To use another
+          folder, change it in Settings.
+        </p>
       ) : (
         <table className="table mt-8">
           <thead>

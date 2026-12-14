@@ -22,9 +22,17 @@ export function App() {
     document.documentElement.classList.toggle('in-app', inAppWindow())
   }, [])
   const themeBtn = (
-    <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle dark mode">
-      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-    </button>
+    <>
+      {/* in the app the viewer replaces the main window; closing it goes back there */}
+      {inAppWindow() && (
+        <button className="back-to-app" onClick={() => window.appWindow?.close()} title="Back to Skool Vault">
+          <Icon name="left" size={16} /> Skool Vault
+        </button>
+      )}
+      <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle dark mode">
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      </button>
+    </>
   )
   return (
     <LightboxProvider>
@@ -41,7 +49,7 @@ export function App() {
 function Home({ themeBtn }: { themeBtn: React.ReactNode }) {
   const { lib, err } = useLibrary()
   useEffect(() => {
-    if (lib?.length === 1) go(`g/${lib[0].slug}`)
+    if (lib?.length === 1) go(`g/${encodeURIComponent(lib[0].slug)}`)
   }, [lib])
   return (
     <>
@@ -53,12 +61,12 @@ function Home({ themeBtn }: { themeBtn: React.ReactNode }) {
         {lib && !lib.length && <Empty title="Nothing downloaded yet">Use the Skool Vault app to download a community.</Empty>}
         <div className="course-grid">
           {lib?.map((g) => (
-            <button key={g.slug} className="card course-card" onClick={() => go(`g/${g.slug}`)}>
+            <button key={g.slug} className="card course-card" onClick={() => go(`g/${encodeURIComponent(g.slug)}`)}>
               <div className="course-cover">{g.cover ? <img src={media(g.slug, g.cover)} alt="" /> : <div className="cover-fallback">{g.name}</div>}</div>
               <div className="course-info">
                 <h3>{g.name}</h3>
                 <div className="muted small">
-                  {g.courses} courses · {g.lessons} lessons · {g.posts} posts · {g.videos} videos
+                  {g.courses} courses Â· {g.lessons} lessons Â· {g.posts} posts Â· {g.videos} videos
                 </div>
               </div>
             </button>
@@ -77,11 +85,11 @@ function GroupView({ slug, route, themeBtn }: { slug: string; route: string[]; t
   const tab = route[0] === 'classroom' ? 'classroom' : route[0] === 'about' ? 'about' : 'community'
   useEffect(() => setQuery(''), [tab])
   useEffect(() => {
-    if (g) document.title = `${tab[0].toUpperCase() + tab.slice(1)} · ${g.group.name}`
+    if (g) document.title = `${tab[0].toUpperCase() + tab.slice(1)} Â· ${g.group.name}`
   }, [g, tab])
 
   if (err) return <Empty title="Couldn't load this community">{err}</Empty>
-  if (!g) return <div className="loading">Loading…</div>
+  if (!g) return <div className="loading">Loadingâ€¦</div>
 
   return (
     <>
@@ -95,7 +103,7 @@ function GroupView({ slug, route, themeBtn }: { slug: string; route: string[]; t
           {switcher && (lib?.length || 0) > 1 && (
             <div className="dropdown" onMouseLeave={() => setSwitcher(false)}>
               {lib!.map((x) => (
-                <button key={x.slug} onClick={() => (setSwitcher(false), go(`g/${x.slug}`))}>
+                <button key={x.slug} onClick={() => (setSwitcher(false), go(`g/${encodeURIComponent(x.slug)}`))}>
                   {x.logo ? <img src={media(x.slug, x.logo)} alt="" /> : <span className="brand-mark sm">{x.name[0]}</span>}
                   {x.name}
                 </button>
@@ -113,13 +121,13 @@ function GroupView({ slug, route, themeBtn }: { slug: string; route: string[]; t
           {themeBtn}
         </div>
         <nav className="tabs">
-          <a className={tab === 'community' ? 'active' : ''} href={`#/g/${slug}`}>
+          <a className={tab === 'community' ? 'active' : ''} href={`#/g/${encodeURIComponent(slug)}`}>
             Community
           </a>
-          <a className={tab === 'classroom' ? 'active' : ''} href={`#/g/${slug}/classroom`}>
+          <a className={tab === 'classroom' ? 'active' : ''} href={`#/g/${encodeURIComponent(slug)}/classroom`}>
             Classroom
           </a>
-          <a className={tab === 'about' ? 'active' : ''} href={`#/g/${slug}/about`}>
+          <a className={tab === 'about' ? 'active' : ''} href={`#/g/${encodeURIComponent(slug)}/about`}>
             About
           </a>
         </nav>
@@ -172,7 +180,7 @@ function About({ data }: { data: GroupArchive }) {
         {group.cover && <img className="about-cover" src={media(group.slug, group.cover)} alt="" />}
         <p className="about-desc">{group.description}</p>
         <div className="muted small">
-          {group.memberCount ? `${group.memberCount.toLocaleString()} members · ` : ''}
+          {group.memberCount ? `${group.memberCount.toLocaleString()} members Â· ` : ''}
           Original: <a href={group.url} target="_blank" rel="noopener">{group.url}</a>
         </div>
       </div>

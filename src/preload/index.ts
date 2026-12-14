@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Account, DownloadOptions, JobState, LibraryEntry, RemoteGroup, RemoteState, ScanResult, ScanSection, Settings, StripResult, TempClearResult, TempUsage } from '../shared/types'
+import type { Account, DownloadOptions, JobState, LibraryEntry, LibraryProblem, RemoteGroup, RemoteState, ScanResult, ScanSection, Settings, StripResult, TempClearResult, TempUsage } from '../shared/types'
 import { windowApi } from './window'
 
 const api = {
@@ -27,6 +27,7 @@ const api = {
     }
   },
   library: () => ipcRenderer.invoke('library:list') as Promise<LibraryEntry[]>,
+  libraryProblems: () => ipcRenderer.invoke('library:problems') as Promise<{ folder: string; problems: LibraryProblem[] }>,
   openViewer: (slug?: string) => ipcRenderer.invoke('viewer:open', slug),
   openInBrowser: (slug?: string) => ipcRenderer.invoke('viewer:external', slug),
   showFolder: (slug?: string) => ipcRenderer.invoke('folder:show', slug),

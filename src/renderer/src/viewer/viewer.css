@@ -1265,3 +1265,40 @@ img {
   right: 150px;
   -webkit-app-region: no-drag;
 }
+
+/* a lesson Skool sent with no content (locked or not loaded) */
+.lesson-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  margin: 4px 0 18px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.lesson-empty > b {
+  color: var(--text);
+}
+
+/* in the app window: back to the main window (the viewer replaces it) */
+.back-to-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  -webkit-app-region: no-drag;
+}
+.back-to-app:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.home-corner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

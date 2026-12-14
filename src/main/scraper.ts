@@ -678,6 +678,7 @@ export class DownloadJob {
     if (l.posts === undefined) return false // saved before attached-post support
     if ((l.rev ?? 0) < LESSON_REV) return false // saved by an older version: check once more
     if (l.videoMissing) return false // try the video again
+    if (emptyLesson(l)) return false // locked or not loaded last time: look again
     if (l.video && this.opts.videos && !l.video.file) return false
     if (l.video?.file && !existsSync(join(this.dir, l.video.file))) return false
     return l.resources.every((r) => (r.file ? existsSync(join(this.dir, r.file)) : !!r.href))
@@ -1026,9 +1027,19 @@ export class DownloadJob {
       }
     }
 
+    const lesson: Lesson = { type: 'lesson', id: lid, n, title, html, video, resources: res.resources, posts: res.pinned.map((p) => p.name), rev: LESSON_REV, videoMissing }
+    // Skool sends locked (drip) lessons with nothing in them. Say when they open; "only new" checks them again.
+    if (emptyLesson(lesson)) {
+      const lock = courseLockNote(res.pp)
+      if (lock) {
+        lesson.locked = lock
+        if (!this.state.errors.some((e) => e.startsWith(lock))) this.fail(`${lock}: ${title}`)
+      }
+    }
+
     this.state.done++
     this.emit()
-    return { type: 'lesson', id: lid, n, title, html, video, resources: res.resources, posts: res.pinned.map((p) => p.name), rev: LESSON_REV, videoMissing }
+    return lesson
   }
 
   // ---------------- community
@@ -1463,6 +1474,12 @@ function findTree(pp: any, id: string): any {
  * Skool omits the playback link when the course has not unlocked.
  * Drip is counted from the member's approved date.
  */
+/** No video, text, files or attached posts: what Skool sends for a lesson you can't open yet. */
+function emptyLesson(l: Lesson): boolean {
+  const text = String(l.html || '').replace(/<[^>]*>/g, '').trim()
+  return !l.video && !text && !/<img\b/i.test(l.html || '') && !(l.resources || []).length && !(l.posts || []).length
+}
+
 function courseLockNote(pp: any): string | null {
   const meta = pp?.course?.course?.metadata || pp?.course?.metadata
   if (!meta || meta.hasAccess === 1 || meta.hasAccess === true) return null

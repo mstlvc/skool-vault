@@ -35,6 +35,7 @@ export interface Lesson {
   posts?: string[] // community posts attached to the lesson (slugs), shown as post cards
   rev?: number // version of the lesson handling that saved it ("only new" re-checks older ones)
   videoMissing?: boolean // Skool referenced a video we couldn't get; retried on the next update
+  locked?: string // e.g. "locked until 2026-12-05 (opens 32 days after joining)" when Skool sent no content
 }
 
 export interface Section {
@@ -116,6 +117,12 @@ export interface GroupArchive {
   group: GroupInfo
   classroom: ClassroomArchive
   community: CommunityArchive
+}
+
+/** A folder in the library that isn't shown, and why. */
+export interface LibraryProblem {
+  folder: string
+  reason: string
 }
 
 export interface LibraryEntry {

@@ -4,8 +4,9 @@ import { timingSafeEqual } from 'crypto'
 import { createReadStream, existsSync, statSync } from 'fs'
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http'
 import { networkInterfaces } from 'os'
-import { extname, join, normalize, sep } from 'path'
+import { basename, dirname, extname, join, normalize, sep } from 'path'
 import { groupDir, listLibrary, loadGroup } from './archive'
+import { findLoose } from './util'
 import { getSettings } from './settings'
 
 const MIME: Record<string, string> = {
@@ -47,6 +48,8 @@ function sendJson(res: ServerResponse, data: unknown, status = 200) {
 }
 
 function sendFile(req: IncomingMessage, res: ServerResponse, path: string, download = false) {
+  // a file saved with slightly different punctuation than the archive recorded
+  if (!existsSync(path)) path = findLoose(dirname(path), basename(path)) || path
   if (!existsSync(path) || !statSync(path).isFile()) {
     res.writeHead(404)
     return res.end('Not found')

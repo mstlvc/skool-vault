@@ -115,7 +115,7 @@ export function Rich({
   const onClick = (e: React.MouseEvent) => {
     const t = e.target as HTMLElement
     const embed = t.closest('[data-post]') as HTMLElement | null
-    if (embed) return go(`g/${slug}/post/${embed.dataset.post}`)
+    if (embed) return go(`g/${encodeURIComponent(slug)}/post/${embed.dataset.post}`)
     if (t.tagName === 'IMG') {
       const imgs = [...(e.currentTarget as HTMLElement).querySelectorAll('img')].map((i) => i.src)
       lightbox(imgs, imgs.indexOf((t as HTMLImageElement).src))
@@ -224,7 +224,7 @@ export function VideoPlayer({ slug, video, storeKey, onEnded }: { slug: string; 
         <span className="muted small">Speed</span>
         {SPEEDS.map((s) => (
           <button key={s} className={'chip small' + (s === speed ? ' active' : '')} onClick={() => setSpeed(s)}>
-            {s}×
+            {s}Ã—
           </button>
         ))}
         <span className="spacer" />

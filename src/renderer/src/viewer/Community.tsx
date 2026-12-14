@@ -97,7 +97,7 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
       {pageItems(page, pages).map((n, i) =>
         n === 'gap' ? (
           <span key={`gap-${i}`} className="pager-gap" aria-hidden>
-            …
+            â€¦
           </span>
         ) : (
           <button key={n} className={'pager-btn' + (n === page ? ' active' : '')} aria-label={`Page ${n}`} aria-current={n === page ? 'page' : undefined} onClick={() => onPage(n)}>
@@ -115,14 +115,14 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
 function PostCard({ slug, post, category }: { slug: string; post: Post; category?: string }) {
   const thumb = post.images[0] || post.videos[0]?.thumb
   return (
-    <article className={'card post-card' + (post.pinned ? ' pinned' : '')} onClick={() => go(`g/${slug}/post/${post.id}`)}>
+    <article className={'card post-card' + (post.pinned ? ' pinned' : '')} onClick={() => go(`g/${encodeURIComponent(slug)}/post/${post.id}`)}>
       <div className="post-head">
         <Avatar slug={slug} person={post.author} size={40} />
         <div>
           <div className="author">{post.author.name}</div>
           <div className="meta">
             {timeAgo(post.createdAt)}
-            {category && <> · <span className="cat">{category}</span></>}
+            {category && <> Â· <span className="cat">{category}</span></>}
           </div>
         </div>
         {post.pinned && (
@@ -187,7 +187,7 @@ function Commenters({ slug, comments }: { slug: string; comments: Comment[] }) {
 
 function PostModal({ slug, post, posts, courses, category }: { slug: string; post: Post; posts: Post[]; courses: Course[]; category?: string }) {
   // return to wherever the post was opened from (feed or a lesson)
-  const close = () => (history.length > 1 ? history.back() : go(`g/${slug}`))
+  const close = () => (history.length > 1 ? history.back() : go(`g/${encodeURIComponent(slug)}`))
   useEffect(() => {
     const on = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.lightbox') && close()
     addEventListener('keydown', on)
@@ -209,7 +209,7 @@ function PostModal({ slug, post, posts, courses, category }: { slug: string; pos
             <div className="author">{post.author.name}</div>
             <div className="meta">
               {new Date(post.createdAt).toLocaleString()}
-              {category && <> · <span className="cat">{category}</span></>}
+              {category && <> Â· <span className="cat">{category}</span></>}
             </div>
           </div>
         </div>
@@ -251,7 +251,7 @@ function CommentView({ slug, c, posts, courses, depth = 0 }: { slug: string; c: 
         <div className="bubble">
           <div className="comment-head">
             <span className="author">{c.author.name}</span>
-            <span className="meta"> · {timeAgo(c.createdAt)}</span>
+            <span className="meta"> Â· {timeAgo(c.createdAt)}</span>
           </div>
           <Rich slug={slug} html={c.html} className="compact" posts={posts} courses={courses} />
           <ImageGrid slug={slug} images={c.images} />

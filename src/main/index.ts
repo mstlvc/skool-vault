@@ -2,7 +2,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } fr
 import appIcon from '../../build/icon.png?asset'
 import { join } from 'path'
 import type { Account, DownloadOptions, JobState, Settings } from '../shared/types'
-import { groupDir, listLibrary } from './archive'
+import { groupDir, libraryProblems, listLibrary } from './archive'
 import { courseOutline, DownloadJob, listRemoteGroups, scanGroup } from './scraper'
 import { lanUrls, restartServer, serverPort, startServer } from './server'
 import { getSettings, newAccessKey, saveSettings, speedProfile } from './settings'
@@ -16,6 +16,7 @@ const rendererDir = join(__dirname, '../renderer')
 const devUrl = process.env.ELECTRON_RENDERER_URL
 
 let main: BrowserWindow | null = null
+let viewer: BrowserWindow | null = null // at most one viewer window
 let loader: PageLoader | null = null
 let me: any = null
 const jobs = new Map<string, DownloadJob>()
@@ -183,21 +184,52 @@ function registerIpc() {
   })
 
   ipcMain.handle('library:list', () => listLibrary())
+  ipcMain.handle('library:problems', () => ({ folder: getSettings().libraryDir, problems: libraryProblems() }))
+  // One window at a time: the viewer takes the main window's place (same size and spot);
+  // closing the viewer brings the main window back. Downloads keep running meanwhile.
   ipcMain.handle('viewer:open', (_e, slug?: string) => {
+    if (viewer && !viewer.isDestroyed()) {
+      viewer.loadURL(viewerUrl(slug))
+      viewer.show()
+      viewer.focus()
+      main?.hide()
+      return
+    }
+    const from = main && !main.isDestroyed() ? main : null
     const w = new BrowserWindow({
-      width: 1360,
-      height: 900,
+      ...(from ? from.getNormalBounds() : { width: 1360, height: 900 }),
       minWidth: 720,
       minHeight: 520,
-      title: 'Skool Vault — Viewer',
+      title: 'Skool Vault',
+      show: false,
       ...chrome(),
       // window buttons only: the viewer shows archived community content, so it gets no app API
       webPreferences: { preload: join(__dirname, '../preload/viewer.js'), sandbox: false }
     })
+    viewer = w
     watchMaximize(w)
     w.webContents.setWindowOpenHandler(({ url }) => {
       shell.openExternal(url)
       return { action: 'deny' }
+    })
+    w.once('ready-to-show', () => {
+      if (from?.isMaximized()) w.maximize()
+      w.show()
+      from?.hide()
+    })
+    // the main window comes back where the viewer was, at its size
+    w.on('close', () => {
+      if (!main || main.isDestroyed()) return
+      main.setBounds(w.getNormalBounds())
+      if (w.isMaximized()) main.maximize()
+      else if (main.isMaximized()) main.unmaximize()
+    })
+    w.on('closed', () => {
+      if (viewer === w) viewer = null
+      if (main && !main.isDestroyed()) {
+        main.show()
+        main.focus()
+      }
     })
     w.loadURL(viewerUrl(slug))
   })

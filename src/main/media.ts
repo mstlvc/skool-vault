@@ -6,6 +6,7 @@ import { join, basename } from 'path'
 import { BASE, resolveVimeo } from './skool'
 import { vimeoPlayerUrl } from './vimeo'
 import { speedProfile } from './settings'
+import { findLoose } from './util'
 
 const isWin = process.platform === 'win32'
 
@@ -88,7 +89,13 @@ export function existingVideo(dir: string, stem: string): string | null {
     const ext = n.slice(n.lastIndexOf('.'))
     return n === stem + ext && VIDEO_EXT.has(ext.toLowerCase())
   })
-  return f ? join(dir, f) : null
+  if (f) return join(dir, f)
+  // the same video saved with slightly different punctuation ("Doesn_t" for "Doesn't")
+  for (const ext of VIDEO_EXT) {
+    const loose = findLoose(dir, stem + ext)
+    if (loose) return loose
+  }
+  return null
 }
 
 /**
